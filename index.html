@@ -2,123 +2,59 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#0b0c10" />
-    <title>Roulette Lab — 얼굴 이미지 룰렛</title>
-    <meta name="description" content="이름과 얼굴 사진으로 만드는 브라우저 룰렛 추첨기. 설치 없이 바로 실행됩니다." />
+    <title>Neon Pinball — 네온 핀볼</title>
+    <meta name="description" content="브라우저에서 바로 즐기는 네온 핀볼 게임. 플리퍼로 공을 튕겨 점수를 올리세요." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./pinball.css" />
   </head>
   <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="#top" aria-label="Roulette Lab 홈">
-          <span class="brand-mark"><i></i><i></i><i></i></span>
-          <span>ROULETTE <b>LAB</b></span>
-        </a>
-        <div class="topbar-meta">
-          <span class="status-dot"></span>
-          <span>LOCAL SESSION</span>
-          <span class="topbar-separator">/</span>
-          <span id="participantCountTop">0 PEOPLE</span>
-        </div>
-        <button class="ghost-button" id="resetButton" type="button">새로 시작</button>
+    <div class="pin-shell">
+      <header class="pin-topbar">
+        <div class="pin-brand"><span class="pin-ball-mark"></span>NEON <b>PINBALL</b></div>
+        <a class="pin-link" href="./roulette.html">🎡 룰렛 게임</a>
       </header>
 
-      <main id="top" class="layout">
-        <section class="control-column" aria-label="룰렛 설정">
-          <div class="eyebrow">01 / PARTICIPANTS</div>
-          <h1>이름들을<br /><em>입력하세요</em></h1>
-          <p class="intro">이름을 넣고, 얼굴 이미지를 추가하면<br />나만의 룰렛이 완성됩니다.</p>
-
-          <div class="input-card">
-            <label class="field-label" for="namesInput">참가자 이름</label>
-            <textarea id="namesInput" placeholder="이름을 쉼표나 엔터로 구분해서 넣어주세요">수박*2, 키위*2, 귤*2</textarea>
-            <div class="field-hint"><span>TIP</span> 이름 뒤에 <code>*2</code>를 붙이면 같은 이름을 2번 추가합니다.</div>
-            <button class="primary-button compact" id="applyNamesButton" type="button">이름 적용 <span>↗</span></button>
+      <main class="pin-main">
+        <section class="pin-stage">
+          <div class="pin-hud">
+            <div class="hud-box"><span>SCORE</span><b id="score">0</b></div>
+            <div class="hud-box"><span>BALLS</span><b id="balls">3</b></div>
+            <div class="hud-box"><span>BEST</span><b id="best">0</b></div>
           </div>
 
-          <div class="upload-card" id="dropZone">
-            <input id="imageInput" type="file" accept="image/*" multiple hidden />
-            <div class="upload-icon">＋</div>
-            <div>
-              <strong>얼굴 이미지 추가</strong>
-              <p>이미지를 끌어놓거나 <button class="inline-button" id="browseButton" type="button">파일 선택</button></p>
-              <small>JPG, PNG, WEBP · 이미지 파일명으로 참가자가 추가됩니다.</small>
-            </div>
-          </div>
-
-          <div class="section-heading">
-            <div><span class="eyebrow">02 / LIST</span><h2>참가자 목록</h2></div>
-            <span class="count-pill" id="participantCount">0</span>
-          </div>
-          <div class="participant-list" id="participantList" aria-live="polite"></div>
-
-          <div class="section-heading settings-title">
-            <div><span class="eyebrow">03 / RULES</span><h2>게임 설정</h2></div>
-          </div>
-          <div class="settings-card">
-            <div class="setting-row">
-              <span>당첨 순위 표시</span>
-              <div class="segmented" role="group" aria-label="당첨 순위 표시">
-                <button class="active" data-order="first" type="button">첫번째</button>
-                <button data-order="last" type="button">마지막</button>
+          <div class="pin-canvas-wrap">
+            <canvas id="board" aria-label="핀볼 게임 보드"></canvas>
+            <div class="pin-overlay" id="overlay">
+              <div class="overlay-inner">
+                <h1 id="overlayTitle">NEON PINBALL</h1>
+                <p id="overlayText">플런저를 당겨 공을 발사하세요.</p>
+                <button class="pin-start" id="startButton" type="button">게임 시작</button>
+                <div class="overlay-keys">
+                  <span><kbd>←</kbd> / <kbd>A</kbd> 왼쪽 플리퍼</span>
+                  <span><kbd>→</kbd> / <kbd>L</kbd> 오른쪽 플리퍼</span>
+                  <span><kbd>Space</kbd> 길게 눌러 발사</span>
+                </div>
               </div>
             </div>
-            <div class="setting-row">
-              <span>룰렛 스타일</span>
-              <select id="styleSelect" aria-label="룰렛 스타일">
-                <option value="classic">운명의 수레바퀴</option>
-                <option value="neon">네온 라이트</option>
-                <option value="mono">미드나이트 모노</option>
-              </select>
-            </div>
-            <div class="setting-row toggle-row"><span>룰렛에 얼굴 이미지 표시</span><label class="switch"><input id="showImages" type="checkbox" checked /><i></i></label></div>
-            <div class="setting-row toggle-row"><span>당첨자 자동 제거</span><label class="switch"><input id="removeWinner" type="checkbox" /><i></i></label></div>
-            <div class="setting-row toggle-row"><span>당첨 효과음</span><label class="switch"><input id="soundEnabled" type="checkbox" checked /><i></i></label></div>
-            <div class="setting-row toggle-row"><span>당첨 축포 효과</span><label class="switch"><input id="confettiEnabled" type="checkbox" checked /><i></i></label></div>
-          </div>
-        </section>
-
-        <section class="wheel-column" aria-label="룰렛 게임">
-          <div class="wheel-header">
-            <div><span class="eyebrow">LIVE GAME</span><h2>WHO'S<br /><em>LUCKY?</em></h2></div>
-            <div class="wheel-actions"><span id="sessionLabel">READY TO SPIN</span><button id="shuffleButton" type="button">섞기 <span>⤨</span></button></div>
           </div>
 
-          <div class="wheel-stage" id="wheelStage">
-            <div class="stage-grid"></div>
-            <div class="pointer" aria-hidden="true"></div>
-            <div class="wheel-wrap">
-              <canvas id="wheelCanvas" width="720" height="720" aria-label="참가자 룰렛"></canvas>
-              <button class="wheel-center" id="spinButton" type="button" aria-label="룰렛 돌리기">
-                <span class="center-kicker">READY?</span>
-                <span class="spin-label">START<span>SPIN</span></span>
-              </button>
-            </div>
-            <div class="wheel-orbit orbit-one"></div><div class="wheel-orbit orbit-two"></div>
-            <div class="result-card" id="resultCard" aria-live="assertive" hidden>
-              <button class="result-close" id="closeResult" type="button" aria-label="결과 닫기">×</button>
-              <span class="eyebrow">WINNER</span>
-              <div class="winner-photo" id="winnerPhoto"></div>
-              <strong id="winnerName">—</strong>
-              <span id="winnerMessage">축하합니다!</span>
-              <button class="respin-button" id="respinButton" type="button">다시 돌리기 ↻</button>
-            </div>
+          <div class="pin-controls" aria-hidden="false">
+            <button class="ctrl flip-left" id="btnLeft" type="button" aria-label="왼쪽 플리퍼">◀ 왼쪽</button>
+            <button class="ctrl launch" id="btnLaunch" type="button" aria-label="발사">발사 ⤒</button>
+            <button class="ctrl flip-right" id="btnRight" type="button" aria-label="오른쪽 플리퍼">오른쪽 ▶</button>
           </div>
 
-          <div class="history-panel">
-            <div class="history-heading"><div><span class="eyebrow">RESULTS</span><h3>당첨 기록</h3></div><button id="clearHistory" type="button">기록 지우기</button></div>
-            <div class="history-list" id="historyList"><div class="empty-history">아직 당첨자가 없습니다.<br /><span>START SPIN을 눌러 게임을 시작하세요.</span></div></div>
+          <div class="pin-footer">
+            <button class="pin-mute" id="muteButton" type="button">🔊 소리 켜짐</button>
+            <span>키보드 · 터치 모두 지원</span>
           </div>
-          <div class="footer-note">모든 참가자와 이미지 데이터는 이 브라우저 화면에서만 임시로 사용되며 저장되지 않습니다.</div>
         </section>
       </main>
     </div>
-    <canvas class="confetti-canvas" id="confettiCanvas" aria-hidden="true"></canvas>
-    <div class="toast" id="toast" role="status"></div>
-    <script src="./app.js"></script>
+    <script src="./pinball.js"></script>
   </body>
 </html>
