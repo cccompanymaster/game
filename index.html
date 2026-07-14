@@ -21,22 +21,36 @@
       <main class="pin-main">
         <section class="pin-stage">
           <div class="pin-hud">
-            <div class="hud-box"><span>SCORE</span><b id="score">0</b></div>
-            <div class="hud-box"><span>BALLS</span><b id="balls">3</b></div>
-            <div class="hud-box"><span>BEST</span><b id="best">0</b></div>
+            <div class="hud-player active" id="hudP1">
+              <span class="hp-label">PLAYER 1</span>
+              <b class="hp-score" id="scoreP1">0</b>
+              <span class="hp-balls" id="ballsP1"></span>
+            </div>
+            <div class="hud-player" id="hudP2" hidden>
+              <span class="hp-label">PLAYER 2</span>
+              <b class="hp-score" id="scoreP2">0</b>
+              <span class="hp-balls" id="ballsP2"></span>
+            </div>
+            <div class="hud-best"><span>BEST</span><b id="best">0</b></div>
           </div>
 
           <div class="pin-canvas-wrap">
             <canvas id="board" aria-label="핀볼 게임 보드"></canvas>
+            <div class="turn-banner" id="turnBanner" aria-hidden="true"></div>
             <div class="pin-overlay" id="overlay">
               <div class="overlay-inner">
                 <h1 id="overlayTitle">NEON PINBALL</h1>
                 <p id="overlayText">플런저를 당겨 공을 발사하세요.</p>
+                <div class="mode-select" id="modeSelect" role="group" aria-label="플레이어 수">
+                  <button class="mode-btn active" data-players="1" type="button">1인 플레이</button>
+                  <button class="mode-btn" data-players="2" type="button">2인 플레이</button>
+                </div>
                 <button class="pin-start" id="startButton" type="button">게임 시작</button>
                 <div class="overlay-keys">
                   <span><kbd>←</kbd> / <kbd>A</kbd> 왼쪽 플리퍼</span>
                   <span><kbd>→</kbd> / <kbd>L</kbd> 오른쪽 플리퍼</span>
                   <span><kbd>Space</kbd> 길게 눌러 발사</span>
+                  <span class="two-p-note">2인은 공이 드레인되면 번갈아 플레이합니다</span>
                 </div>
               </div>
             </div>

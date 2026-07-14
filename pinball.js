@@ -12,9 +12,15 @@
   const canvas = document.getElementById('board');
   const ctx = canvas.getContext('2d');
 
-  const scoreEl = document.getElementById('score');
-  const ballsEl = document.getElementById('balls');
   const bestEl = document.getElementById('best');
+  const hudP1 = document.getElementById('hudP1');
+  const hudP2 = document.getElementById('hudP2');
+  const scoreP1El = document.getElementById('scoreP1');
+  const scoreP2El = document.getElementById('scoreP2');
+  const ballsP1El = document.getElementById('ballsP1');
+  const ballsP2El = document.getElementById('ballsP2');
+  const turnBanner = document.getElementById('turnBanner');
+  const modeSelect = document.getElementById('modeSelect');
   const overlay = document.getElementById('overlay');
   const overlayTitle = document.getElementById('overlayTitle');
   const overlayText = document.getElementById('overlayText');
@@ -85,15 +91,19 @@
 
   /* ---------- State ---------- */
   const POCKET_X = 425, POCKET_Y = 560; // shooter pocket (bottom-right, above the funnel)
+  const BALLS_PER_PLAYER = 3;
   let ball = { x: POCKET_X, y: POCKET_Y, vx: 0, vy: 0 };
-  let score = 0;
-  let ballsLeft = 3;
+  let players = [{ score: 0, balls: BALLS_PER_PLAYER }]; // per-player {score, balls}
+  let current = 0;      // index of the player whose turn it is
+  let numPlayers = 1;
+  let selectedPlayers = 1; // chosen on the title overlay
   let best = Number(localStorage.getItem('pinball_best') || 0);
-  let state = 'title'; // title | ready | playing | over
-  let plunger = 0;     // 0..1 charge
+  let state = 'title';  // title | ready | playing | over
+  let plunger = 0;      // 0..1 charge
   let plungerHeld = false;
   let soundOn = true;
-  let stallT = 0;      // anti-soft-lock timer
+  let stallT = 0;       // anti-soft-lock timer
+  let bannerTimer;
 
   bestEl.textContent = best;
 
@@ -198,15 +208,44 @@
     return true;
   }
 
-  /* ---------- Score ---------- */
+  /* ---------- Score / HUD ---------- */
   function addScore(n) {
-    score += n;
-    scoreEl.textContent = score;
-    if (score > best) {
-      best = score;
+    const p = players[current];
+    p.score += n;
+    (current === 0 ? scoreP1El : scoreP2El).textContent = p.score;
+    if (p.score > best) {
+      best = p.score;
       bestEl.textContent = best;
       localStorage.setItem('pinball_best', String(best));
     }
+  }
+
+  function ballDots(n) {
+    let s = '';
+    for (let i = 0; i < BALLS_PER_PLAYER; i++) s += `<i class="${i < n ? 'on' : ''}"></i>`;
+    return s;
+  }
+
+  function updateHUD() {
+    scoreP1El.textContent = players[0].score;
+    ballsP1El.innerHTML = ballDots(players[0].balls);
+    hudP1.classList.toggle('active', current === 0 && state !== 'over');
+    if (numPlayers > 1) {
+      hudP2.hidden = false;
+      scoreP2El.textContent = players[1].score;
+      ballsP2El.innerHTML = ballDots(players[1].balls);
+      hudP2.classList.toggle('active', current === 1 && state !== 'over');
+    } else {
+      hudP2.hidden = true;
+    }
+    bestEl.textContent = best;
+  }
+
+  function showTurnBanner(text) {
+    turnBanner.textContent = text;
+    turnBanner.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => turnBanner.classList.remove('show'), 1100);
   }
 
   /* ---------- Ball lifecycle ---------- */
@@ -227,15 +266,39 @@
   }
 
   function drain() {
-    ballsLeft--;
-    ballsEl.textContent = Math.max(0, ballsLeft);
+    players[current].balls--;
     beep(120, 0.25, 0.06, 'sawtooth');
-    if (ballsLeft <= 0) {
-      state = 'over';
-      showOverlay('GAME OVER', `최종 점수 ${score}점` + (score >= best ? ' · 최고 기록 달성! 🏆' : ''), '다시 하기');
-    } else {
-      resetBallToLane();
+    updateHUD();
+    nextTurn();
+  }
+
+  function nextTurn() {
+    if (players.every((p) => p.balls <= 0)) { gameOver(); return; }
+    // In 2-player, hand the ball to the other player if they still have balls.
+    if (numPlayers > 1) {
+      const other = 1 - current;
+      if (players[other].balls > 0) current = other;
     }
+    // Skip a player who is already out of balls.
+    if (players[current].balls <= 0) current = players.findIndex((p) => p.balls > 0);
+    resetBallToLane();
+    updateHUD();
+    if (numPlayers > 1) showTurnBanner(`PLAYER ${current + 1}`);
+  }
+
+  function gameOver() {
+    state = 'over';
+    let title = 'GAME OVER', text;
+    if (numPlayers > 1) {
+      const s1 = players[0].score, s2 = players[1].score;
+      if (s1 === s2) { text = `무승부  ·  P1 ${s1} : ${s2} P2`; }
+      else { const w = s1 > s2 ? 1 : 2; title = `PLAYER ${w} 승리! 🏆`; text = `P1 ${s1}  :  ${s2} P2`; }
+    } else {
+      const s = players[0].score;
+      text = `최종 점수 ${s}점` + (s >= best && s > 0 ? ' · 최고 기록! 🏆' : '');
+    }
+    updateHUD();
+    showOverlay(title, text, '다시 하기', false);
   }
 
   /* ---------- Flipper update ---------- */
@@ -439,20 +502,25 @@
   }
 
   /* ---------- Overlay ---------- */
-  function showOverlay(title, text, btn) {
+  function showOverlay(title, text, btn, showMode = true) {
     overlayTitle.textContent = title;
     overlayText.textContent = text;
     startButton.textContent = btn;
+    modeSelect.style.display = showMode ? '' : 'none';
     overlay.classList.remove('hidden');
   }
   function hideOverlay() { overlay.classList.add('hidden'); }
 
   function startGame() {
-    score = 0; ballsLeft = 3;
-    scoreEl.textContent = 0; ballsEl.textContent = 3;
+    numPlayers = selectedPlayers;
+    players = [];
+    for (let i = 0; i < numPlayers; i++) players.push({ score: 0, balls: BALLS_PER_PLAYER });
+    current = 0;
     for (const b of bumpers) b.flash = 0;
     resetBallToLane();
+    updateHUD();
     hideOverlay();
+    if (numPlayers > 1) showTurnBanner('PLAYER 1');
     if (audio && audio.state === 'suspended') audio.resume();
   }
 
@@ -495,6 +563,13 @@
     () => { if (state === 'ready') plungerHeld = true; },
     () => { if (plungerHeld) { plungerHeld = false; launchBall(); } });
 
+  modeSelect.querySelectorAll('.mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedPlayers = Number(btn.dataset.players);
+      modeSelect.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    });
+  });
+
   startButton.addEventListener('click', startGame);
   muteButton.addEventListener('click', () => {
     soundOn = !soundOn;
@@ -502,6 +577,7 @@
   });
 
   /* ---------- Go ---------- */
-  showOverlay('NEON PINBALL', '플리퍼로 공을 튕겨 점수를 올리세요. 공은 3개!', '게임 시작');
+  updateHUD();
+  showOverlay('NEON PINBALL', '플레이어 수를 고르고 시작하세요. 각자 공 3개!', '게임 시작');
   requestAnimationFrame(frame);
 })();
