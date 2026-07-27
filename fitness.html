@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0c10" />
+    <title>FitGuide — 기구 사진으로 배우는 운동 가이드</title>
+    <meta name="description" content="헬스 기구 사진을 찍으면 그 기구로 할 수 있는 운동 3가지를 영상 가이드로 안내하고, 운동 기록·칼로리·근성장까지 관리하는 웹 앱." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./fitness.css" />
+  </head>
+  <body>
+    <div class="fg-shell">
+      <header class="fg-topbar">
+        <div class="fg-brand"><span class="fg-mark">💪</span>FIT <b>GUIDE</b></div>
+        <nav class="fg-topnav">
+          <a class="fg-link" href="./index.html">🎱 핀볼</a>
+          <a class="fg-link" href="./roulette.html">🎡 룰렛</a>
+        </nav>
+      </header>
+
+      <main class="fg-main" id="main">
+        <!-- ───────── 탭 1 : 기구 인식 (사진) ───────── -->
+        <section class="fg-view" id="view-scan" data-view="scan">
+          <div class="scan-hero" id="scanHero">
+            <h1>기구를 찍어보세요</h1>
+            <p>헬스 기구 사진을 찍으면 AI가 기구를 알아보고,<br />그 기구로 할 수 있는 <b>운동 3가지</b>를 영상으로 안내합니다.</p>
+            <button class="scan-btn" id="btnShoot" type="button">
+              <span class="scan-btn-icon">📷</span>
+              사진 촬영 / 업로드
+            </button>
+            <button class="scan-alt" id="btnManual" type="button">기구를 직접 선택할래요 →</button>
+            <input type="file" id="photoInput" accept="image/*" capture="environment" hidden />
+          </div>
+
+          <div class="scan-result" id="scanResult" hidden>
+            <div class="scan-photo-wrap">
+              <img id="scanPhoto" alt="촬영한 기구 사진" />
+              <div class="scan-status" id="scanStatus">🔍 AI가 기구를 분석하는 중…</div>
+            </div>
+            <div class="scan-guess" id="scanGuess" hidden></div>
+            <div class="scan-match" id="scanMatch"></div>
+            <div class="scan-actions">
+              <button class="ghost-btn" id="btnRetake" type="button">📷 다시 찍기</button>
+              <button class="ghost-btn" id="btnPickOther" type="button">다른 기구 선택</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ───────── 탭 2 : 기구 도감 ───────── -->
+        <section class="fg-view" id="view-library" data-view="library" hidden>
+          <h1 class="view-title">기구 도감</h1>
+          <p class="view-sub">기구를 선택하면 대표 운동 3가지를 안내해드립니다.</p>
+          <div class="equip-grid" id="equipGrid"></div>
+        </section>
+
+        <!-- ───────── 탭 3 : 운동 기록 ───────── -->
+        <section class="fg-view" id="view-log" data-view="log" hidden>
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">운동 기록</h1>
+              <p class="view-sub">오늘 한 운동을 남겨보세요.</p>
+            </div>
+            <button class="accent-btn" id="btnAddLog" type="button">＋ 기록 추가</button>
+          </div>
+          <div class="log-list" id="logList"></div>
+        </section>
+
+        <!-- ───────── 탭 4 : 통계 ───────── -->
+        <section class="fg-view" id="view-stats" data-view="stats" hidden>
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">나의 성장</h1>
+              <p class="view-sub">칼로리 소모와 근성장을 한눈에.</p>
+            </div>
+            <label class="weight-field">체중
+              <input type="number" id="bodyWeight" min="20" max="250" step="0.5" /> kg
+            </label>
+          </div>
+          <div class="stat-tiles" id="statTiles"></div>
+          <div class="card">
+            <h2 class="card-title">최근 7일 소모 칼로리 <span class="card-unit">kcal</span></h2>
+            <div class="chart-wrap" id="calChart"></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title">이번 주 부위별 볼륨 <span class="card-unit">kg · 세트×횟수×중량</span></h2>
+            <div class="muscle-bars" id="muscleBars"></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title">부위별 근성장 레벨</h2>
+            <p class="card-note">누적 운동량(볼륨)으로 계산한 성장 레벨입니다. 꾸준함이 근성장의 핵심!</p>
+            <div class="level-grid" id="levelGrid"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 하단 탭 바 -->
+      <nav class="fg-tabbar" role="tablist" aria-label="주요 메뉴">
+        <button class="tab active" data-tab="scan" type="button"><span>📷</span>인식</button>
+        <button class="tab" data-tab="library" type="button"><span>📚</span>도감</button>
+        <button class="tab" data-tab="log" type="button"><span>📝</span>기록</button>
+        <button class="tab" data-tab="stats" type="button"><span>📊</span>통계</button>
+      </nav>
+    </div>
+
+    <!-- 기구 상세 (운동 3가지) 시트 -->
+    <div class="sheet-backdrop" id="equipSheet" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="equipSheetTitle">
+        <button class="sheet-close" data-close type="button" aria-label="닫기">✕</button>
+        <div class="sheet-body" id="equipSheetBody"></div>
+      </div>
+    </div>
+
+    <!-- 운동 상세 (영상 가이드) 시트 -->
+    <div class="sheet-backdrop" id="exSheet" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="exSheetTitle">
+        <button class="sheet-close" data-close type="button" aria-label="닫기">✕</button>
+        <div class="sheet-body" id="exSheetBody"></div>
+      </div>
+    </div>
+
+    <!-- 기록 추가 시트 -->
+    <div class="sheet-backdrop" id="logSheet" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="logSheetTitle">
+        <button class="sheet-close" data-close type="button" aria-label="닫기">✕</button>
+        <div class="sheet-body" id="logSheetBody"></div>
+      </div>
+    </div>
+
+    <script src="./fitness.js"></script>
+  </body>
+</html>
